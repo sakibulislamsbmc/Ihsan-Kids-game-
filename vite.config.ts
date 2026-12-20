@@ -12,14 +12,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'assets/aistudio/20261220_153043_cafdbd00.jpg'],
+        includeAssets: ['apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'assets/aistudio/20261220_153043_cafdbd00.jpg'],
         manifest: {
           id: '/',
           name: 'ihsan Kids',
           short_name: 'ihsan Kids',
           description: '১ থেকে ৪ বছরের বাচ্চাদের জন্য প্রাণী, ফুল, গাছ, বাংলাদেশ ও ইসলামিক শিক্ষার অফলাইন ৩ডি কুইজ গেম।',
           theme_color: '#38BDF8',
-          background_color: '#DFF4FF',
+          background_color: '#fcfbf7',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
