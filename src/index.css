@@ -3,6 +3,7 @@
 @theme {
   --font-display: "Baloo Da 2", "Hind Siliguri", ui-rounded, system-ui, sans-serif;
   --font-body: "Hind Siliguri", "Baloo Da 2", system-ui, sans-serif;
+  --font-arabic: "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", "Amiri", system-ui, sans-serif;
 }
 
 @layer base {
@@ -21,6 +22,11 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  .font-arabic {
+    font-family: var(--font-arabic);
+    line-height: 1.45;
   }
 }
 
@@ -242,6 +248,41 @@
 .animate-cine-caption { animation: cineCaptionRise 3200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-cine-rays { animation: cineRaySpin 22s linear infinite; }
 
+.toy-btn-pink {
+  background: linear-gradient(180deg, #f9a8d4 0%, #ec4899 100%);
+  box-shadow: 0 6px 0 #be185d, 0 10px 20px rgba(190, 24, 93, 0.25), inset 0 3px 0 rgba(255, 255, 255, 0.58);
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toy-btn-pink:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #be185d, 0 4px 10px rgba(190, 24, 93, 0.2), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.toy-letter-active {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 9px 0 #0284c7, 0 0 0 4px #7dd3fc, 0 16px 28px rgba(2, 132, 199, 0.28), inset 0 3px 0 rgba(255, 255, 255, 0.95);
+}
+
+@keyframes musicBob {
+  0%, 100% { transform: translateY(0px) rotate(-3deg) scale(1); }
+  50% { transform: translateY(-14px) rotate(3deg) scale(1.07); }
+}
+
+@keyframes speakPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+  50% { transform: scale(1.03); box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+}
+
+@keyframes noteFloat {
+  0% { transform: translateY(0) scale(0.75) rotate(-10deg); opacity: 0; }
+  20% { opacity: 0.95; }
+  100% { transform: translateY(-56px) scale(1.15) rotate(16deg); opacity: 0; }
+}
+
+.animate-music-bob { animation: musicBob 1.3s ease-in-out infinite; }
+.animate-speak-pulse { animation: speakPulse 1.15s ease-in-out infinite; }
+.animate-note-float { animation: noteFloat 2.1s ease-out infinite; }
+
 .cloud-drift-1 { animation: driftCloud 46s linear infinite; }
 .cloud-drift-2 { animation: driftCloud 64s linear infinite -24s; }
 .cloud-drift-3 { animation: driftCloud 56s linear infinite -12s; }
@@ -252,6 +293,9 @@
   .animate-pulse-gentle,
   .animate-spin-sun,
   .animate-cine-rays,
+  .animate-music-bob,
+  .animate-speak-pulse,
+  .animate-note-float,
   .cloud-drift-1,
   .cloud-drift-2,
   .cloud-drift-3 {

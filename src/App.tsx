@@ -32,6 +32,15 @@ import {MeadowBackdrop} from './components/MeadowBackdrop';
 import {ParentCornerModal} from './components/ParentCornerModal';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {StoryIntro} from './components/StoryIntro';
+import {AlphabetSection} from './components/AlphabetSection';
+import {RhymesSection} from './components/RhymesSection';
+import {
+  ARABIC_ALPHABET,
+  BANGLA_CONSONANTS,
+  BANGLA_VOWELS,
+  ENGLISH_ALPHABET,
+} from './data/alphabets';
+import {RHYMES} from './data/rhymes';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
 import {
   playCelebrateFanfare,
@@ -40,6 +49,7 @@ import {
   playTapSfx,
   playWrongSfx,
   speakBangla,
+  stopAllAudio,
   stopSpeaking,
   unlockAudio,
 } from './audio/soundEngine';
@@ -53,7 +63,18 @@ import {
   type LeaderboardRow,
 } from './services/onlineGameService';
 
-type Screen = 'HOME' | 'QUIZ' | 'LEARN' | 'ALBUM' | 'LEADERBOARD' | 'VICTORY';
+type Screen =
+  | 'HOME'
+  | 'QUIZ'
+  | 'LEARN'
+  | 'ALBUM'
+  | 'LEADERBOARD'
+  | 'VICTORY'
+  | 'BN_VOWELS'
+  | 'BN_CONSONANTS'
+  | 'ARABIC'
+  | 'ENGLISH'
+  | 'RHYMES';
 type QuizMode = 'NAME' | 'SOUND';
 
 interface SavedProgress {
@@ -295,7 +316,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       clearNextTimer();
-      stopSpeaking();
+      stopAllAudio();
     };
   }, [clearNextTimer]);
 
@@ -365,6 +386,7 @@ export default function App() {
 
   const startQuiz = (category: CategoryId, mode: QuizMode = 'NAME') => {
     unlockAudio();
+    stopAllAudio();
     playTapSfx(progress.soundEnabled);
     clearNextTimer();
     bagRef.current = [];
@@ -380,11 +402,19 @@ export default function App() {
     setScreen('QUIZ');
   };
 
-  const goHome = () => {
+  const openLearningScreen = (next: Screen) => {
     unlockAudio();
+    stopAllAudio();
     playTapSfx(progress.soundEnabled);
     clearNextTimer();
-    stopSpeaking();
+    setScreen(next);
+  };
+
+  const goHome = () => {
+    unlockAudio();
+    stopAllAudio();
+    playTapSfx(progress.soundEnabled);
+    clearNextTimer();
     setScreen('HOME');
   };
 
@@ -716,6 +746,96 @@ export default function App() {
                     </button>
                   );
                 })}
+              </div>
+            </section>
+
+            {/* 5 New Interactive Alphabet & Rhymes 3D Blocks */}
+            <section className="w-full max-w-4xl">
+              <div className="flex items-center justify-center gap-2 mb-2.5">
+                <span className="font-display text-lg sm:text-xl font-extrabold text-sky-950 drop-shadow-[0_2px_0_rgba(255,255,255,0.9)]">
+                  বর্ণমালা ও ছড়া
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <button
+                  type="button"
+                  onClick={() => openLearningScreen('BN_VOWELS')}
+                  className="toy-card rounded-[24px] p-3 flex flex-col items-center justify-center gap-1 cursor-pointer"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-100 to-amber-100 flex items-center justify-center shadow-inner">
+                    <span className="font-display text-4xl font-extrabold text-rose-600 leading-none">অ</span>
+                  </div>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-slate-800 whitespace-nowrap">
+                    স্বরবর্ণ
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    অ–ঔ · {toBanglaDigits(BANGLA_VOWELS.length)}টি
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openLearningScreen('BN_CONSONANTS')}
+                  className="toy-card rounded-[24px] p-3 flex flex-col items-center justify-center gap-1 cursor-pointer"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-100 to-indigo-100 flex items-center justify-center shadow-inner">
+                    <span className="font-display text-4xl font-extrabold text-sky-600 leading-none">ক</span>
+                  </div>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-slate-800 whitespace-nowrap">
+                    ব্যঞ্জনবর্ণ
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    ক–ঁ · {toBanglaDigits(BANGLA_CONSONANTS.length)}টি
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openLearningScreen('ARABIC')}
+                  className="toy-card rounded-[24px] p-3 flex flex-col items-center justify-center gap-1 cursor-pointer"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center shadow-inner">
+                    <span className="font-arabic text-4xl font-bold text-emerald-700 leading-none">ا ب</span>
+                  </div>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-slate-800 whitespace-nowrap">
+                    আরবি বর্ণমালা
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    ا–ي · {toBanglaDigits(ARABIC_ALPHABET.length)}টি
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openLearningScreen('ENGLISH')}
+                  className="toy-card rounded-[24px] p-3 flex flex-col items-center justify-center gap-1 cursor-pointer"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-100 to-fuchsia-100 flex items-center justify-center shadow-inner">
+                    <span className="font-display text-3xl font-extrabold text-violet-600 leading-none">Aa</span>
+                  </div>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-slate-800 whitespace-nowrap">
+                    English
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    A–Z · {toBanglaDigits(ENGLISH_ALPHABET.length)}টি
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openLearningScreen('RHYMES')}
+                  className="toy-card rounded-[24px] p-3 col-span-2 sm:col-span-1 flex flex-col items-center justify-center gap-1 cursor-pointer"
+                >
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-100 to-yellow-100 flex items-center justify-center shadow-inner">
+                    <span className="font-display text-3xl font-extrabold text-pink-600 leading-none">♪♫</span>
+                  </div>
+                  <span className="font-display text-base sm:text-lg font-extrabold text-slate-800 text-center leading-tight">
+                    ছড়া
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    বাংলা ও ইংরেজি · {toBanglaDigits(RHYMES.length)}টি
+                  </span>
+                </button>
               </div>
             </section>
 
@@ -1258,6 +1378,64 @@ export default function App() {
               </button>
             </div>
           </div>
+        )}
+
+        {/* ==================== ALPHABET & RHYMES SCREENS ==================== */}
+        {screen === 'BN_VOWELS' && (
+          <AlphabetSection
+            title="বাংলা স্বরবর্ণ"
+            subtitle="বর্ণে চাপ দিয়ে উচ্চারণ ও উদাহরণ শুনো"
+            lang="bn-BD"
+            entries={BANGLA_VOWELS}
+            soundEnabled={progress.soundEnabled}
+            voiceEnabled={progress.voiceEnabled}
+            badgeColorClass="toy-btn-rose"
+          />
+        )}
+
+        {screen === 'BN_CONSONANTS' && (
+          <AlphabetSection
+            title="বাংলা ব্যঞ্জনবর্ণ"
+            subtitle="বর্ণে চাপ দিয়ে সঠিক উচ্চারণ ও ছবি দেখো"
+            lang="bn-BD"
+            entries={BANGLA_CONSONANTS}
+            soundEnabled={progress.soundEnabled}
+            voiceEnabled={progress.voiceEnabled}
+            badgeColorClass="toy-btn-sky"
+          />
+        )}
+
+        {screen === 'ARABIC' && (
+          <AlphabetSection
+            title="আরবি বর্ণমালা"
+            subtitle="হরফ ও তার চারটি রূপ সহজে শিখো"
+            lang="ar-SA"
+            entries={ARABIC_ALPHABET}
+            isArabic
+            soundEnabled={progress.soundEnabled}
+            voiceEnabled={progress.voiceEnabled}
+            badgeColorClass="toy-btn-emerald"
+          />
+        )}
+
+        {screen === 'ENGLISH' && (
+          <AlphabetSection
+            title="English Alphabet"
+            subtitle="বড় ও ছোট হাতের বর্ণ ও শব্দ শিখো"
+            lang="en-US"
+            entries={ENGLISH_ALPHABET}
+            isEnglish
+            soundEnabled={progress.soundEnabled}
+            voiceEnabled={progress.voiceEnabled}
+            badgeColorClass="toy-btn-violet"
+          />
+        )}
+
+        {screen === 'RHYMES' && (
+          <RhymesSection
+            soundEnabled={progress.soundEnabled}
+            voiceEnabled={progress.voiceEnabled}
+          />
         )}
       </main>
 

@@ -1,8 +1,29 @@
 import type {SoundKey} from '../data/items';
 
+export type SpeechLang = 'bn-BD' | 'en-US' | 'ar-SA';
+
 let audioCtx: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesHooked = false;
+let activeOscillators: OscillatorNode[] = [];
+let activeTimers: number[] = [];
+let activeSpeechToken = 0;
+
+function trackOsc(osc: OscillatorNode) {
+  activeOscillators.push(osc);
+  osc.onended = () => {
+    activeOscillators = activeOscillators.filter((o) => o !== osc);
+  };
+}
+
+export function scheduleAudioTimer(fn: () => void, delayMs: number): number {
+  const id = window.setTimeout(() => {
+    activeTimers = activeTimers.filter((t) => t !== id);
+    fn();
+  }, delayMs);
+  activeTimers.push(id);
+  return id;
+}
 
 function ensureVoicesLoaded() {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -561,46 +582,184 @@ export function playItemSound(key: SoundKey, enabled = true) {
   }
 }
 
-export function speakBangla(text: string, enabled = true) {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+export function playLetterChime(enabled = true) {
+  if (!enabled) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [659.25, 880].forEach((freq, i) => {
+    const t = now + i * 0.055;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    trackOsc(osc);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  });
+}
+
+/**
+ * Play a single soft xylophone/marimba nursery melody note using Web Audio API.
+ * Safe to cancel immediately via stopAllAudio().
+ */
+export function playMelodyNote(
+  freq: number,
+  durationSec = 0.35,
+  enabled = true,
+  volume = 0.14,
+  wave: OscillatorType = 'triangle',
+) {
+  if (!enabled || freq <= 0) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const overtone = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const overGain = ctx.createGain();
+
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, now);
+  overtone.type = 'sine';
+  overtone.frequency.setValueAtTime(freq * 2, now);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.12, durationSec));
+
+  overGain.gain.setValueAtTime(0.001, now);
+  overGain.gain.linearRampToValueAtTime(volume * 0.25, now + 0.015);
+  overGain.gain.exponentialRampToValueAtTime(0.001, now + Math.max(0.09, durationSec * 0.55));
+
+  osc.connect(gain);
+  overtone.connect(overGain);
+  gain.connect(ctx.destination);
+  overGain.connect(ctx.destination);
+
+  trackOsc(osc);
+  trackOsc(overtone);
+  osc.start(now);
+  overtone.start(now);
+  osc.stop(now + Math.max(0.14, durationSec + 0.04));
+  overtone.stop(now + Math.max(0.12, durationSec * 0.6));
+}
+
+export interface SpeakCallbacks {
+  onStart?: () => void;
+  onEnd?: () => void;
+  rate?: number;
+  pitch?: number;
+  interrupt?: boolean;
+}
+
+function pickBestVoice(voices: SpeechSynthesisVoice[], lang: SpeechLang, isOffline: boolean): SpeechSynthesisVoice | undefined {
+  const full = lang.toLowerCase();
+  const prefix = full.split('-')[0];
+  const preferredLocal =
+    prefix === 'bn'
+      ? ['bn-bd', 'bn-in', 'bn']
+      : prefix === 'ar'
+      ? ['ar-sa', 'ar-eg', 'ar-ae', 'ar']
+      : ['en-us', 'en-gb', 'en-in', 'en'];
+
+  for (const code of preferredLocal) {
+    const match = voices.find((v) => v.localService && v.lang.toLowerCase().startsWith(code));
+    if (match) return match;
+  }
+  if (!isOffline) {
+    for (const code of preferredLocal) {
+      const match = voices.find((v) => v.lang.toLowerCase().startsWith(code));
+      if (match) return match;
+    }
+  }
+  return undefined;
+}
+
+export function speakText(
+  text: string,
+  lang: SpeechLang = 'bn-BD',
+  enabled = true,
+  callbacks?: SpeakCallbacks,
+) {
+  if (!enabled || !text.trim()) {
+    callbacks?.onEnd?.();
+    return;
+  }
+
+  const interrupt = callbacks?.interrupt !== false;
+  if (interrupt) {
+    stopAllAudio();
+  }
+
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    callbacks?.onEnd?.();
+    return;
+  }
+
+  const myToken = ++activeSpeechToken;
+  let settled = false;
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    if (myToken === activeSpeechToken) {
+      callbacks?.onEnd?.();
+    }
+  };
+
   try {
     ensureVoicesLoaded();
-    window.speechSynthesis.cancel();
+    if (interrupt) {
+      window.speechSynthesis.cancel();
+    }
     const utter = new SpeechSynthesisUtterance(text);
     const voices = cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices();
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    const chosen = pickBestVoice(voices, lang, isOffline);
 
-    // Prefer local (offline-capable!) Bengali voice first, especially when offline
-    const bnLocal =
-      voices.find((v) => v.localService && v.lang.toLowerCase().startsWith('bn-bd')) ||
-      voices.find((v) => v.localService && v.lang.toLowerCase().startsWith('bn-in')) ||
-      voices.find((v) => v.localService && v.lang.toLowerCase().startsWith('bn'));
-
-    const bnAny =
-      voices.find((v) => v.lang.toLowerCase().startsWith('bn-bd')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('bn-in')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('bn'));
-
-    const chosen = bnLocal || (!isOffline ? bnAny : undefined);
     if (chosen) {
       utter.voice = chosen;
       utter.lang = chosen.lang;
     } else if (!isOffline) {
-      utter.lang = 'bn-BD';
+      utter.lang = lang;
     } else {
-      // Offline and no local Bengali voice installed: skip network TTS call silently
+      // Offline without a matching local OS voice: end cleanly so UI never stalls
+      finish();
       return;
     }
-    utter.rate = 0.88;
-    utter.pitch = 1.1;
+
+    utter.rate = callbacks?.rate ?? (lang === 'ar-SA' ? 0.8 : lang === 'en-US' ? 0.9 : 0.88);
+    utter.pitch = callbacks?.pitch ?? (lang === 'ar-SA' ? 1.0 : 1.08);
     utter.volume = 1;
+
+    utter.onstart = () => {
+      if (myToken === activeSpeechToken) callbacks?.onStart?.();
+    };
+    utter.onend = finish;
+    utter.onerror = finish;
+
+    callbacks?.onStart?.();
     window.speechSynthesis.speak(utter);
+
+    // Safety fallback in case browser TTS omits onend event
+    const fallbackMs = Math.max(2400, Math.min(9000, text.length * 145 + 1400));
+    scheduleAudioTimer(finish, fallbackMs);
   } catch {
-    // Gracefully silent if TTS unavailable
+    finish();
   }
 }
 
+export function speakBangla(text: string, enabled = true) {
+  speakText(text, 'bn-BD', enabled, {interrupt: true});
+}
+
 export function stopSpeaking() {
+  activeSpeechToken += 1;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     try {
       window.speechSynthesis.cancel();
@@ -608,4 +767,24 @@ export function stopSpeaking() {
       // ignore
     }
   }
+}
+
+/**
+ * Unified stop controller — cancels any playing speech, scheduled timers, and active melody notes
+ * so sounds never overlap when switching cards, tabs, or screens.
+ */
+export function stopAllAudio() {
+  stopSpeaking();
+  activeTimers.forEach((id) => window.clearTimeout(id));
+  activeTimers = [];
+  const toStop = [...activeOscillators];
+  activeOscillators = [];
+  toStop.forEach((osc) => {
+    try {
+      osc.stop();
+      osc.disconnect();
+    } catch {
+      // already stopped
+    }
+  });
 }
