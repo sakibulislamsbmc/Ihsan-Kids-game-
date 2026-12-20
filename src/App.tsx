@@ -752,8 +752,8 @@ export default function App() {
               </button>
             </div>
 
-            {/* Story Replay & Facebook Page links */}
-            <div className="w-full max-w-xl grid grid-cols-2 gap-3">
+            {/* Compact Utility Strip: Story · Facebook · Install (Android & iOS) */}
+            <div className="w-full max-w-xl grid grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -761,24 +761,22 @@ export default function App() {
                   playTapSfx(progress.soundEnabled);
                   setShowIntro(true);
                 }}
-                className="toy-btn-rose rounded-[20px] py-2.5 px-4 flex items-center justify-center gap-2 text-white font-display font-bold text-sm sm:text-base cursor-pointer min-h-[48px]"
+                className="toy-btn-rose rounded-[20px] py-2.5 px-2.5 flex items-center justify-center gap-1.5 text-white font-display font-bold text-sm sm:text-base cursor-pointer min-h-[48px] whitespace-nowrap"
               >
-                <Film className="w-5 h-5 shrink-0" />
-                <span className="whitespace-nowrap">গল্প দেখো</span>
+                <Film className="w-4 h-4 shrink-0" />
+                <span>গল্প দেখো</span>
               </button>
 
               <a
                 href="https://www.facebook.com/share/1ABPvopMNo/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="toy-btn-sky rounded-[20px] py-2.5 px-4 flex items-center justify-center gap-2 text-white font-display font-bold text-sm sm:text-base min-h-[48px]"
+                className="toy-btn-sky rounded-[20px] py-2.5 px-2.5 flex items-center justify-center gap-1.5 text-white font-display font-bold text-sm sm:text-base min-h-[48px] whitespace-nowrap"
               >
                 <ExternalLink className="w-4 h-4 shrink-0" />
-                <span className="whitespace-nowrap">Facebook পেজ</span>
+                <span>Facebook</span>
               </a>
-            </div>
 
-            <div className="w-full max-w-xs">
               <PWAInstallButton compact />
             </div>
           </div>
