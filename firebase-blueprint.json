@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII toddler score entry for the shared leaderboard.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning account.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Child nickname chosen by parent for the leaderboard.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Total stars earned (never decreases during gameplay)."
+        },
+        "bestSession": {
+          "type": "integer",
+          "description": "Best stars earned in a single unlimited quiz session."
+        },
+        "unlockedCount": {
+          "type": "integer",
+          "description": "Number of unlocked stickers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when entry was last updated."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "displayName",
+        "totalStars",
+        "bestSession",
+        "unlockedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PresenceHeartbeat": {
+      "title": "PresenceHeartbeat",
+      "description": "Minimal non-PII active player heartbeat used solely for counting online players.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the active player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the player is currently online inside the game."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest presence heartbeat."
+        }
+      },
+      "required": ["ownerUid", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/leaderboard/{userId}": {
+      "schema": {"$ref": "#/entities/LeaderboardEntry"},
+      "description": "Public non-PII leaderboard entries keyed by owner UID."
+    },
+    "/presence/{userId}": {
+      "schema": {"$ref": "#/entities/PresenceHeartbeat"},
+      "description": "Active online player presence heartbeats keyed by owner UID."
+    }
+  }
+}

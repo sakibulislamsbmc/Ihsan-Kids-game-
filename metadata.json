@@ -1,0 +1,6 @@
+{
+  "name": "ছোটদের খেলা — 3D কুইজ",
+  "description": "১ থেকে ৪ বছরের বাচ্চাদের জন্য প্রাণী, ফুল, গাছ ও ফলের মজার অফলাইন থ্রিডি কুইজ এবং আওয়াজ শেখার মোবাইল গেম।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
